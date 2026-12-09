@@ -1,125 +1,127 @@
 name: Deploy to VPS
 
 on:
-  push:
-    branches:
-      - main
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
 
 jobs:
   build-and-deploy:
-    name: Deploy on merge dev -> main
+    name: Build and deploy to VPS
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Build backend image
-        run: docker build -t backend:latest ./backend
-
-      - name: Build frontend image
+      - name: Set image names
         run: |
-          docker build \
-            --build-arg NEXT_PUBLIC_BACKEND_URL=https://api.devgon.pl \
-            --build-arg NEXT_PUBLIC_DOMAIN=devgon.pl \
-            --build-arg NEXT_PUBLIC_UMAMI_WEBSITE_ID=${{ secrets.UMAMI_WEBSITE_ID }} \
-            --build-arg NEXT_PUBLIC_UMAMI_SRC=https://analytics.devgon.pl/script.js \
-            --build-arg NEXT_PUBLIC_CONTACT_EMAIL=gontarek384@gmail.com \
-            --build-arg NEXT_PUBLIC_CONTACT_PHONE=${{ secrets.CONTACT_PHONE }} \
-            -t frontend:latest ./frontend
+          prefix="ghcr.io/${GITHUB_REPOSITORY,,}"
+          echo "BACKEND_IMAGE=$prefix-backend:${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+          echo "FRONTEND_IMAGE=$prefix-frontend:${GITHUB_SHA::7}" >> "$GITHUB_ENV"
 
-      - name: Save images as tar.gz
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build and push backend image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./backend
+          push: true
+          tags: ${{ env.BACKEND_IMAGE }}
+          cache-from: type=gha,scope=backend
+          cache-to: type=gha,mode=max,scope=backend
+
+      - name: Build and push frontend image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./frontend
+          push: true
+          tags: ${{ env.FRONTEND_IMAGE }}
+          build-args: |
+            NEXT_PUBLIC_BACKEND_URL=https://api.devgon.pl
+            NEXT_PUBLIC_DOMAIN=devgon.pl
+            NEXT_PUBLIC_UMAMI_WEBSITE_ID=${{ secrets.UMAMI_WEBSITE_ID }}
+            NEXT_PUBLIC_UMAMI_SRC=https://analytics.devgon.pl/script.js
+            NEXT_PUBLIC_CONTACT_EMAIL=gontarek384@gmail.com
+            NEXT_PUBLIC_CONTACT_PHONE=${{ secrets.CONTACT_PHONE }}
+          cache-from: type=gha,scope=frontend
+          cache-to: type=gha,mode=max,scope=frontend
+
+      - name: Prepare deployment files
+        env:
+          JWT_SECRET_KEY: ${{ secrets.JWT_SECRET_KEY }}
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          POSTGRES_USER: ${{ secrets.POSTGRES_USER }}
+          POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+          MINIO_ROOT_USER: ${{ secrets.MINIO_ROOT_USER }}
+          MINIO_ROOT_PASSWORD: ${{ secrets.MINIO_ROOT_PASSWORD }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          UMAMI_APP_SECRET: ${{ secrets.UMAMI_APP_SECRET }}
         run: |
-          docker save backend:latest | gzip > backend.tar.gz
-          docker save frontend:latest | gzip > frontend.tar.gz
+          umask 077
+          mkdir deploy
+          cp docker-compose.yml deploy/docker-compose.yml
+          cat > deploy/.env <<ENV
+          BACKEND_IMAGE=$BACKEND_IMAGE
+          FRONTEND_IMAGE=$FRONTEND_IMAGE
+          NODE_ENV=production
+          FRONTEND_URL=https://devgon.pl
+          BACKEND_URL=https://api.devgon.pl
+          JWT_SECRET_KEY=$JWT_SECRET_KEY
+          COOKIE_DOMAIN=.devgon.pl
+          GOOGLE_CLIENT_ID=$GOOGLE_CLIENT_ID
+          GOOGLE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET
+          POSTGRES_USER=$POSTGRES_USER
+          POSTGRES_PASSWORD=$POSTGRES_PASSWORD
+          DATABASE_URL=postgresql://$POSTGRES_USER:$POSTGRES_PASSWORD@postgres:5432/devgon
+          MINIO_ENDPOINT=rustfs
+          MINIO_PORT=9000
+          MINIO_USE_SSL=false
+          MINIO_ROOT_USER=$MINIO_ROOT_USER
+          MINIO_ROOT_PASSWORD=$MINIO_ROOT_PASSWORD
+          MINIO_BUCKET_NAME=media
+          MINIO_PUBLIC_URL=https://minio.devgon.pl
+          SMTP_HOST=smtp-relay.brevo.com
+          SMTP_PORT=587
+          SMTP_USER=$SMTP_USER
+          SMTP_PASS=$SMTP_PASS
+          SMTP_FROM=devgonteam@gmail.com
+          CONTACT_MAIL_TO=gontarek384@gmail.com
+          UMAMI_APP_SECRET=$UMAMI_APP_SECRET
+          ENV
 
-      - name: Upload backend image
-        uses: appleboy/scp-action@v0.1.7
-        with:
-          host: ${{ secrets.VPS_HOST }}
-          username: ${{ secrets.VPS_USER }}
-          key: ${{ secrets.VPS_SSH_KEY }}
-          source: "backend.tar.gz"
-          target: "/home/${{ secrets.VPS_USER }}/app"
+      - name: Set up SSH
+        env:
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/id_ed25519
+          printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/id_ed25519
 
-      - name: Upload frontend image
-        uses: appleboy/scp-action@v0.1.7
-        with:
-          host: ${{ secrets.VPS_HOST }}
-          username: ${{ secrets.VPS_USER }}
-          key: ${{ secrets.VPS_SSH_KEY }}
-          source: "frontend.tar.gz"
-          target: "/home/${{ secrets.VPS_USER }}/app"
-
-      - name: Upload docker-compose
-        uses: appleboy/scp-action@v0.1.7
-        with:
-          host: ${{ secrets.VPS_HOST }}
-          username: ${{ secrets.VPS_USER }}
-          key: ${{ secrets.VPS_SSH_KEY }}
-          source: "docker-compose.yml"
-          target: "/home/${{ secrets.VPS_USER }}/app"
-
-      - name: SSH and scripts on VPS
-        uses: appleboy/ssh-action@v1.0.0
-        with:
-          host: ${{ secrets.VPS_HOST }}
-          username: ${{ secrets.VPS_USER }}
-          key: ${{ secrets.VPS_SSH_KEY }}
-          script: |
-            set -e
-            
-            cd /home/${{ secrets.VPS_USER }}/app
-            
-            echo "client_max_body_size 1000M;" > client_max_body_size.conf
-            
-            echo "Loading backend image..."
-            gunzip -c backend.tar.gz | docker load
-            
-            echo "Loading frontend image..."
-            gunzip -c frontend.tar.gz | docker load
-            
-            echo "Writing environment variables to .env..."
-            {
-              echo "NODE_ENV=production"
-              echo "FRONTEND_URL=https://devgon.pl"
-              echo "BACKEND_URL=https://api.devgon.pl"
-              echo "JWT_SECRET_KEY=${{ secrets.JWT_SECRET_KEY }}"
-              echo "COOKIE_DOMAIN=.devgon.pl"
-              echo "GOOGLE_CLIENT_ID=${{ secrets.GOOGLE_CLIENT_ID }}"
-              echo "GOOGLE_CLIENT_SECRET=${{ secrets.GOOGLE_CLIENT_SECRET }}"
-              echo "POSTGRES_USER=${{ secrets.POSTGRES_USER }}"
-              echo "POSTGRES_PASSWORD=${{ secrets.POSTGRES_PASSWORD }}"
-              echo "DATABASE_URL=postgresql://${{ secrets.POSTGRES_USER }}:${{ secrets.POSTGRES_PASSWORD }}@postgres:5432/devgon"
-              echo "MINIO_ENDPOINT=minio"
-              echo "MINIO_PORT=9000"
-              echo "MINIO_USE_SSL=false"
-              echo "MINIO_ROOT_USER=${{ secrets.MINIO_ROOT_USER }}"
-              echo "MINIO_ROOT_PASSWORD=${{ secrets.MINIO_ROOT_PASSWORD }}"
-              echo "MINIO_BUCKET_NAME=media"
-              echo "MINIO_PUBLIC_URL=https://minio.devgon.pl"
-              echo "SMTP_HOST=smtp-relay.brevo.com"
-              echo "SMTP_PORT=587"
-              echo "SMTP_USER=${{ secrets.SMTP_USER }}"
-              echo "SMTP_PASS=${{ secrets.SMTP_PASS }}"
-              echo "SMTP_FROM=devgonteam@gmail.com"
-              echo "CONTACT_MAIL_TO=gontarek384@gmail.com"
-              echo "UMAMI_APP_SECRET=${{ secrets.UMAMI_APP_SECRET }}"
-            } > .env
-            
-            echo "Starting postgres and minio first..."
-            docker compose up -d postgres minio
-            
-            echo "Waiting for services to be healthy..."
-            sleep 10
-            
-            echo "Running database migrations..."
-            docker compose run --rm --no-deps backend npm run migration:prod
-            
-            echo "Starting all containers..."
-            docker compose up -d --remove-orphans
-            
-            echo "Deleting old images..."
-            docker image prune -f
-            
-            echo "Deployment finished successfully."
+      - name: Deploy
+        env:
+          VPS: ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          ssh "$VPS" "mkdir -p ~/devgon"
+          scp deploy/docker-compose.yml deploy/.env "$VPS:~/devgon/"
+          echo "$GHCR_TOKEN" | ssh "$VPS" "docker login ghcr.io -u ${{ github.actor }} --password-stdin"
+          ssh "$VPS" "cd ~/devgon && chmod 600 .env && docker compose pull && docker compose up -d --wait postgres rustfs && docker compose run --rm -T --no-deps backend npm run migration:prod && docker compose up -d --remove-orphans; status=\$?; docker logout ghcr.io; docker image prune -af --filter until=24h; exit \$status"

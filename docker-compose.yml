@@ -1,8 +1,15 @@
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   postgres:
     image: postgres:17.5-alpine
-    container_name: postgres
+    container_name: devgon-postgres
     restart: unless-stopped
+    logging: *logging
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
@@ -10,67 +17,76 @@ services:
     volumes:
       - postgres_prod_data:/var/lib/postgresql/data
     networks:
-      - app-network
+      - internal
     healthcheck:
-      test: [ "CMD-SHELL", "pg_isready" ]
+      test: [ "CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d devgon" ]
       interval: 10s
       timeout: 5s
       retries: 5
 
-  minio:
-    image: minio/minio:latest
-    container_name: minio
+  rustfs:
+    image: rustfs/rustfs:1.0.7
+    container_name: devgon-rustfs
     restart: unless-stopped
+    logging: *logging
     environment:
-      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
-      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+      RUSTFS_ACCESS_KEY: ${MINIO_ROOT_USER}
+      RUSTFS_SECRET_KEY: ${MINIO_ROOT_PASSWORD}
+      RUSTFS_REGION: eu-central-1
+      RUSTFS_CONSOLE_ENABLE: "false"
       VIRTUAL_HOST: minio.devgon.pl
       VIRTUAL_PORT: 9000
       LETSENCRYPT_HOST: minio.devgon.pl
     volumes:
-      - minio_prod_data:/data
-    command: server /data
+      - rustfs_prod_data:/data
     networks:
-      - app-network
+      - internal
+      - proxy
     healthcheck:
-      test: [ "CMD", "mc", "ready", "local" ]
+      test: [ "CMD", "curl", "-fs", "http://localhost:9000/health" ]
       interval: 30s
       timeout: 10s
       retries: 3
 
   backend:
-    image: backend:latest
-    container_name: backend
+    image: ${BACKEND_IMAGE}
+    container_name: devgon-backend
     restart: unless-stopped
+    logging: *logging
     env_file:
       - .env
     environment:
       VIRTUAL_HOST: api.devgon.pl
+      VIRTUAL_PORT: 4000
       LETSENCRYPT_HOST: api.devgon.pl
     networks:
-      - app-network
+      - internal
+      - proxy
     depends_on:
       postgres:
         condition: service_healthy
-      minio:
+      rustfs:
         condition: service_healthy
 
   frontend:
-    image: frontend:latest
-    container_name: frontend
+    image: ${FRONTEND_IMAGE}
+    container_name: devgon-frontend
     restart: unless-stopped
+    logging: *logging
     environment:
       VIRTUAL_HOST: devgon.pl
+      VIRTUAL_PORT: 3000
       LETSENCRYPT_HOST: devgon.pl
     networks:
-      - app-network
+      - proxy
     depends_on:
       - backend
 
   umami-db:
     image: postgres:17.5-alpine
-    container_name: umami-db
+    container_name: devgon-umami-db
     restart: unless-stopped
+    logging: *logging
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
@@ -78,67 +94,38 @@ services:
     volumes:
       - umami_prod_db_data:/var/lib/postgresql/data
     networks:
-      - app-network
+      - internal
     healthcheck:
-      test: [ "CMD-SHELL", "pg_isready" ]
+      test: [ "CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d umami" ]
       interval: 5s
       timeout: 5s
       retries: 5
 
   umami:
-    image: ghcr.io/umami-software/umami:postgresql-latest
-    container_name: umami
+    image: ghcr.io/umami-software/umami:latest
+    container_name: devgon-umami
     restart: unless-stopped
+    logging: *logging
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@umami-db:5432/umami
       DATABASE_TYPE: postgresql
       APP_SECRET: ${UMAMI_APP_SECRET}
       VIRTUAL_HOST: analytics.devgon.pl
+      VIRTUAL_PORT: 3000
       LETSENCRYPT_HOST: analytics.devgon.pl
     depends_on:
       umami-db:
         condition: service_healthy
     networks:
-      - app-network
-
-  nginx-proxy:
-    image: nginxproxy/nginx-proxy:latest
-    container_name: nginx-proxy
-    restart: unless-stopped
-    ports:
-      - "80:80"
-      - "443:443"
-    volumes:
-      - ./data/vhost.d:/etc/nginx/vhost.d
-      - ./data/html:/usr/share/nginx/html
-      - ./data/certs:/etc/nginx/certs
-      - /var/run/docker.sock:/tmp/docker.sock:ro
-      - ./client_max_body_size.conf:/etc/nginx/conf.d/client_max_body_size.conf:ro
-    networks:
-      - app-network
-
-  nginx-proxy-acme:
-    image: nginxproxy/acme-companion:latest
-    container_name: nginx-proxy-acme
-    restart: unless-stopped
-    environment:
-      DEFAULT_EMAIL: devgonteam@gmail.com
-      NGINX_PROXY_CONTAINER: nginx-proxy
-    volumes:
-      - ./data/vhost.d:/etc/nginx/vhost.d
-      - ./data/html:/usr/share/nginx/html
-      - ./data/certs:/etc/nginx/certs
-      - /var/run/docker.sock:/var/run/docker.sock:ro
-    depends_on:
-      - nginx-proxy
-    networks:
-      - app-network
+      - internal
+      - proxy
 
 volumes:
   postgres_prod_data:
-  minio_prod_data:
+  rustfs_prod_data:
   umami_prod_db_data:
 
 networks:
-  app-network:
-    driver: bridge
+  internal:
+  proxy:
+    external: true
