@@ -157,6 +157,8 @@ No duplicated models. No rewriting APIs. No rigid CMS constraints.
 | CI/CD          | GitHub Actions, GHCR                             |
 | Analytics      | Self-hosted Umami                                |
 
+> Storage originally ran on MinIO and was later replaced with RustFS. Both speak the S3 API, so the `MINIO_*` environment variables were kept as they are.
+
 ---
 
 ## ⚙️ Local Setup
