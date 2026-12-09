@@ -1,6 +1,6 @@
 {
   "title": "Where I've done it",
-  "subtitle": "Three years of production work - manufacturing systems, internal tooling and my own products, from first requirement to running deployment.",
+  "subtitle": "Three years of production work - developing systems, creating tools and my own products, from first requirement to running deployment.",
   "media": [
     {
       "url": "/image/portrait.png",
@@ -16,12 +16,11 @@
         "role": "Fullstack Engineer",
         "company": "Budmat - manufacturing group · Płock, Poland (Hybrid)",
         "bullets": [
-          "Built and shipped a fencing product configurator end-to-end - data model, API, calculation logic, UI and deployment. Used daily by 30+ sales representatives and distributors.",
-          "Worked as part of an external development team on the extended platform version, including interactive 3D fence visualization: feature and business-logic design, API and data-flow decisions, UX, code and full-stack QA.",
-          "Designed and delivered a suite of quoting and BOM tools for photovoltaic structures - adopted across a 20-person division, cutting quote preparation from hours to minutes.",
-          "Contributed to a mobile field-inspection application for PV farms - GPS route tracking, photo capture, defect logging and automated reports.",
-          "Modelled and implemented the division's end-to-end delivery process in Jira for 40+ users - BPMN, custom workflows, automation rules, Google Drive integration.",
-          "Polish (native), English (fluent), German (basic). Agile / Scrum, technical communication in both PL and EN."
+          "Develop an advanced, customer-facing CPQ (Configure, Price, Quote) sales platform on a microservices architecture, primarily for fencing products, with a product configurator, interactive 3D visualization and ERP integration: translating business rules into architecture, data models, pricing logic and APIs, plus feature design, UX and code review. Day-to-day work with AI coding agents in a documentation-first, iterative workflow.",
+          "Designed and delivered a suite of quoting and BOM tools for photovoltaic structures, with deep product parametrization and calculation algorithms; adopted across a 20-person engineering and sales team, with data feeding directly into manufacturing and quote preparation cut from hours to minutes.",
+          "Co-developed a field-service mobile app for on-site technical inspections, with GPS route tracking, photo capture, defect logging and automated report generation, from requirements and feature design through UI/UX, implementation and acceptance tests.",
+          "Modelled the end-to-end delivery process in BPMN and implemented it in Jira (custom workflows, automation rules, integrations).",
+          "Polish (native), English (fluent), German (basic); day-to-day Agile/Scrum delivery."
         ]
       },
       {
