@@ -26,16 +26,15 @@ jobs:
             -e POSTGRES_DB=devgon_test \
             postgres:17.5
 
-      - name: Start MinIO
+      - name: Start RustFS
         run: |
           docker run -d \
-            --name minio \
+            --name rustfs \
             -p 9000:9000 \
-            -p 9001:9001 \
-            -e MINIO_ROOT_USER=minioadmin \
-            -e MINIO_ROOT_PASSWORD=minioadmin123 \
-            minio/minio:latest \
-            server /data --console-address ":9001"
+            -e RUSTFS_ACCESS_KEY=minioadmin \
+            -e RUSTFS_SECRET_KEY=minioadmin123 \
+            -e RUSTFS_REGION=eu-central-1 \
+            rustfs/rustfs:1.0.7
 
       - name: Install dependencies
         run: |
@@ -53,10 +52,10 @@ jobs:
             sleep 2
           done
 
-      - name: Wait for MinIO to be ready
+      - name: Wait for RustFS to be ready
         run: |
-          until curl -f http://localhost:9000/minio/health/live; do
-            echo "Waiting for MinIO..."
+          until curl -f http://localhost:9000/health; do
+            echo "Waiting for RustFS..."
             sleep 2
           done
 
