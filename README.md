@@ -42,7 +42,7 @@ Static UI becomes a CMS-driven application - without touching backend logic each
 
 ## 🧩 Architecture
 
-### Backend - Content Engine (NestJS + GraphQL + PostgreSQL + MinIO)
+### Backend - Content Engine (NestJS + GraphQL + PostgreSQL + RustFS)
 
 A single universal `Content` entity handles all structured data:
 
@@ -52,7 +52,7 @@ A single universal `Content` entity handles all structured data:
 | `subtitle`    | `varchar(1000)` | Supporting text                 |
 | `description` | `text`          | Rich HTML content (Tiptap)      |
 | `customData`  | `jsonb`         | Any additional structured data  |
-| `media`       | `OneToMany`     | Images / Videos stored in MinIO |
+| `media`       | `OneToMany`     | Images / Videos stored in S3    |
 | `key`         | `varchar(255)`  | Maps content to a page section  |
 | `order`       | `integer`       | Sort position within a section  |
 
@@ -151,11 +151,13 @@ No duplicated models. No rewriting APIs. No rigid CMS constraints.
 | Frontend       | Next.js, Tailwind CSS, shadcn/ui, Framer Motion  |
 | Backend        | NestJS, GraphQL, REST                            |
 | Database       | PostgreSQL (TypeORM)                             |
-| Storage        | MinIO                                            |
+| Storage        | RustFS (S3-compatible)                           |
 | Auth           | OAuth2 (GCP), JWT (dual-token, HttpOnly cookies) |
 | Infrastructure | Docker Compose, nginx, VPS (Ubuntu)              |
-| CI/CD          | GitHub Actions                                   |
+| CI/CD          | GitHub Actions, GHCR                             |
 | Analytics      | Self-hosted Umami                                |
+
+> Storage originally ran on MinIO and was later replaced with RustFS. Both speak the S3 API, so the `MINIO_*` environment variables were kept as they are.
 
 ---
 

@@ -1,7 +1,7 @@
 {
   "title": "About me",
   "subtitle": "Self-taught, production-tested",
-  "description": "I learned engineering by building things that had to work - not by collecting certificates. Three years in, that means two production systems of my own and internal tools a manufacturing division relies on every day. I like owning a feature end to end: the data model, the API, the interface, the tests and the deployment. It is the only way I know to make sure the seams hold. I believe software should run like a well-tuned engine - precise, predictable, no surprises. As someone who has always been into cars, I have little patience for half measures. I prefer solutions that are finished and dependable.",
+  "description": "I learned engineering by building real things that had to work. Three years in, that means two production systems of my own and tools company divisions rely on every day. I like owning a feature end to end. It is the only way I know to make sure the seams hold. AI agents are now part of how I work, and I keep adapting as the tools change, but the architecture and the final call stay with me. I believe software should run like a well-tuned engine - precise, predictable, no surprises. As someone who has always been into cars, I have little patience for half measures. I prefer solutions that are finished and dependable.",
   "media": [
     {
       "url": "/image/coding.png",

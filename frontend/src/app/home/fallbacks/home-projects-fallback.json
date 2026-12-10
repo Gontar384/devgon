@@ -25,7 +25,7 @@
   {
     "title": "carsold.pl",
     "subtitle": "Car marketplace platform, built solo from scratch",
-    "description": "Full car listing platform built solo - Spring Boot backend, React frontend, PostgreSQL schema, cloud services and deployment. Custom auth (Google OAuth2, JWT in HttpOnly cookies), real-time chat over WebSocket, admin panel with RBAC, automated content moderation via Google Cloud.",
+    "description": "Full car listing platform built solo - Spring Boot backend, React frontend, PostgreSQL schema, cloud services and deployment. Custom auth (OAuth2, JWT in HttpOnly cookies), real-time chat over WebSocket, admin panel, automated content moderation via GCP.",
     "media": [
       {
         "url": "/image/projects/carsold.png",
@@ -46,9 +46,9 @@
     }
   },
   {
-    "title": "Fencing product configurator",
-    "subtitle": "Built end-to-end at Budmat, used daily in sales",
-    "description": "Built end-to-end - data model, API, calculation logic, UI and deployment - fully parametrized for offer and production capacity. Used daily by 30+ sales representatives, feeding straight into the ordering pipeline. Later extended with 3D visualization.",
+    "title": "Customer-facing CPQ (Fencing)",
+    "subtitle": "Configure, Price, Quote",
+    "description": "Sales platform on a microservices architecture, primarily for fencing products, with a product configurator, 3D visualization and ERP integration: translating business rules into architecture, data models, pricing logic and APIs, UI/UX.",
     "media": [
       {
         "url": "/image/projects/configurator.png",
@@ -61,13 +61,13 @@
         "label": "More about my work",
         "href": "/#experience"
       },
-      "tags": ["Next.js", "PostgreSQL · MinIO", "VPS"]
+      "tags": ["React · NestJS", "MSSQL", "RabbitMQ"]
     }
   },
   {
     "title": "PV quoting & BOM tools",
     "subtitle": "Hours of quote preparation cut down to minutes",
-    "description": "A suite of quoting and bill-of-materials tools for photovoltaic structures - roof-mount, tracker and carport - with deep product parametrization and calculation algorithms. Adopted across a 20-person engineering and sales division and consumed directly by production.",
+    "description": "A suite of quoting and bill-of-materials tools for photovoltaic structures with deep product parametrization and calculation algorithms. Adopted across a 20-person engineering and sales division and consumed directly by production.",
     "customData": {
       "cta": {
         "label": "More about my work",
@@ -79,7 +79,7 @@
   {
     "title": "PV field-inspection app",
     "subtitle": "Smart inspections for photovoltaic farms",
-    "description": "A mobile application for field inspections - GPS route tracking, photo capture, defect logging and automated report generation. I contributed alongside requirements, UI and UX, feature design, testing and acceptance criteria.",
+    "description": "A mobile application for field inspections - GPS route tracking, photo capture, defect logging and automated report generation. I contributed alongside requirements, UI and UX, feature design, testing and acceptance.",
     "customData": {
       "cta": {
         "label": "More about my work",
